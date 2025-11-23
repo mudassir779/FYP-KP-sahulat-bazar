@@ -6,7 +6,9 @@ import BottomNav from "@/components/bottom-nav"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { AlertCircle, MapPin, Upload, CheckCircle2 } from "lucide-react"
+import { AlertCircle, MapPin, CheckCircle2 } from "lucide-react"
+import FileUpload from "@/components/file-upload"
+import { notify } from "@/lib/notifications"
 
 const COMPLAINT_TYPES = [
   { value: "overpricing", label: { en: "Overpricing", ur: "زیادہ قیمت" } },
@@ -22,7 +24,7 @@ export default function ComplaintPage() {
     type: "",
     shopName: "",
     location: "",
-    photo: null as string | null,
+    files: [] as File[],
     description: "",
   })
   const [submitted, setSubmitted] = useState(false)
@@ -37,6 +39,12 @@ export default function ComplaintPage() {
     const id = "CMPLT" + Math.random().toString(36).substr(2, 9).toUpperCase()
     setComplaintId(id)
     setSubmitted(true)
+    notify.success(
+      language === "en" ? "Complaint Submitted!" : "شکایت جمع ہوگئی!",
+      language === "en"
+        ? `Your complaint ID is ${id}`
+        : `آپ کی شکایت ID ہے ${id}`
+    )
   }
 
   if (submitted) {
@@ -91,7 +99,7 @@ export default function ComplaintPage() {
                 onClick={() => {
                   setSubmitted(false)
                   setStep(1)
-                  setFormData({ type: "", shopName: "", location: "", photo: null, description: "" })
+                  setFormData({ type: "", shopName: "", location: "", files: [], description: "" })
                 }}
                 className="w-full py-6 text-base font-semibold"
               >
@@ -188,28 +196,25 @@ export default function ComplaintPage() {
           </div>
         )}
 
-        {/* Step 3: Photo & Description */}
+        {/* Step 3: Evidence & Description */}
         {step === 3 && (
           <div className="space-y-4">
-            <div className="border-2 border-dashed border-muted rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors">
-              <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-              <p className="font-semibold mb-1">
-                {language === "en" ? "Upload Evidence Photo" : "ثبوت کی تصویر اپ لوڈ کریں"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {language === "en" ? "Price board or product" : "قیمت کی تخت یا سامان"}
-              </p>
-            </div>
+            <FileUpload
+              onFilesChange={(files) => setFormData({ ...formData, files })}
+              maxFiles={5}
+              maxSizeMB={10}
+              language={language}
+            />
 
             <div>
               <label className="text-sm font-semibold mb-2 block">{language === "en" ? "Description" : "تفصیل"}</label>
               <textarea
-                className="w-full p-3 border border-border rounded-lg resize-none"
+                className="w-full p-3 border border-border rounded-lg resize-none dark:bg-gray-800 dark:text-white"
                 rows={4}
                 placeholder={language === "en" ? "Describe the issue..." : "مسئلے کی تفصیل دیں..."}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
+              ></textarea>
             </div>
 
             <div className="flex gap-2">

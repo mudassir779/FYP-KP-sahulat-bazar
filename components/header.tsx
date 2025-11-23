@@ -1,6 +1,6 @@
 "use client"
 
-import { ShieldCheck, Volume2, Globe } from "lucide-react"
+import { ShieldCheck, Globe } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 interface HeaderProps {
@@ -31,9 +31,7 @@ export default function Header({ language, setLanguage }: HeaderProps) {
           >
             <Globe className="w-5 h-5" />
           </Button>
-          <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-primary/90">
-            <Volume2 className="w-5 h-5" />
-          </Button>
+
         </div>
       </div>
     </header>

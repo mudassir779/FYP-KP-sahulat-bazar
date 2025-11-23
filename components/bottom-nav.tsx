@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, ShoppingCart, MapPin, AlertCircle, BarChart3, User } from "lucide-react"
+import { Home, ShoppingBag, Store, FileWarning, TrendingDown, UserCircle } from "lucide-react"
 
 interface BottomNavProps {
   language: "en" | "ur"
@@ -12,12 +12,12 @@ export default function BottomNav({ language }: BottomNavProps) {
   const pathname = usePathname()
 
   const navItems = [
-    { icon: Home, label: language === "en" ? "Home" : "گھر", href: "/" },
-    { icon: ShoppingCart, label: language === "en" ? "Order" : "آرڈر", href: "/order" },
-    { icon: MapPin, label: language === "en" ? "Shops" : "دکانیں", href: "/shops" },
-    { icon: AlertCircle, label: language === "en" ? "Complaint" : "شکایت", href: "/complaint" },
-    { icon: BarChart3, label: language === "en" ? "Prices" : "نرخیں", href: "/prices" },
-    { icon: User, label: language === "en" ? "Profile" : "پروفائل", href: "/profile" },
+    { icon: Home, label: language === "en" ? "Home" : "گھر", href: "/", color: "from-blue-500 to-blue-600", iconColor: "text-green-600" },
+    { icon: ShoppingBag, label: language === "en" ? "Order" : "آرڈر", href: "/order", color: "from-blue-500 to-blue-600", iconColor: "text-green-600" },
+    { icon: Store, label: language === "en" ? "Shops" : "دکانیں", href: "/shops", color: "from-blue-500 to-blue-600", iconColor: "text-green-600" },
+    { icon: FileWarning, label: language === "en" ? "Complaint" : "شکایت", href: "/complaint", color: "from-blue-500 to-blue-600", iconColor: "text-green-600" },
+    { icon: TrendingDown, label: language === "en" ? "Prices" : "نرخیں", href: "/prices", color: "from-blue-500 to-blue-600", iconColor: "text-green-600" },
+    { icon: UserCircle, label: language === "en" ? "Profile" : "پروفائل", href: "/profile", color: "from-blue-500 to-blue-600", iconColor: "text-green-600" },
   ]
 
   return (
@@ -31,9 +31,8 @@ export default function BottomNav({ language }: BottomNavProps) {
               <Link
                 key={idx}
                 href={item.href}
-                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors flex-shrink-0 ${
-                  isActive ? "text-white bg-green-600" : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-all transform ${isActive ? `text-white bg-gradient-to-br ${item.color} shadow-lg scale-105` : `${item.iconColor} hover:bg-muted`
+                  }`}
               >
                 <Icon className="w-5 h-5" />
                 <span className="text-xs font-medium">{item.label}</span>
