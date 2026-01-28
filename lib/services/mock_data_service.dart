@@ -2,6 +2,7 @@ import '../models/government_price.dart';
 import '../models/shop.dart';
 import '../models/order.dart';
 import '../models/location.dart';
+import '../models/product.dart';
 
 class MockDataService {
   static const List<String> categories = [
@@ -229,6 +230,117 @@ class MockDataService {
         status: OrderStatus.placed,
         orderDate: DateTime.now().subtract(const Duration(hours: 2)),
         estimatedDeliveryTime: '30-45 min',
+      ),
+      Order(
+        id: 'ORD-002',
+        customerId: 'user2',
+        customerName: 'Sara Ali',
+        customerPhone: '+92 321 9876543',
+        shopId: 'shop1',
+        shopName: 'Ahmad Fresh Mart',
+        items: [
+          OrderItem(
+            productId: 'prod3',
+            productName: 'Onion',
+            quantity: 2,
+            price: 120,
+            subtotal: 240,
+          ),
+        ],
+        itemsTotal: 240,
+        deliveryCharge: 50,
+        totalAmount: 290,
+        deliveryAddress: 'Green Valley, Mingora',
+        deliveryLocation: Location(lat: 35.2280, lng: 72.3550),
+        distance: 3.0,
+        specialInstructions: '',
+        paymentMethod: 'Cash on Delivery',
+        status: OrderStatus.preparing,
+        orderDate: DateTime.now().subtract(const Duration(hours: 1)),
+        estimatedDeliveryTime: '25-35 min',
+      ),
+      Order(
+        id: 'ORD-003',
+        customerId: 'user3',
+        customerName: 'Usman Khan',
+        customerPhone: '+92 333 5551234',
+        shopId: 'shop1',
+        shopName: 'Ahmad Fresh Mart',
+        items: [
+          OrderItem(
+            productId: 'prod1',
+            productName: 'Tomato',
+            quantity: 1,
+            price: 85,
+            subtotal: 85,
+          ),
+          OrderItem(
+            productId: 'prod4',
+            productName: 'Apple',
+            quantity: 1,
+            price: 180,
+            subtotal: 180,
+          ),
+        ],
+        itemsTotal: 265,
+        deliveryCharge: 40,
+        totalAmount: 305,
+        deliveryAddress: 'Fizaghat, Mingora',
+        deliveryLocation: Location(lat: 35.2150, lng: 72.3650),
+        distance: 2.0,
+        specialInstructions: 'Call on arrival',
+        paymentMethod: 'Cash on Delivery',
+        status: OrderStatus.delivered,
+        orderDate: DateTime.now().subtract(const Duration(days: 1)),
+        estimatedDeliveryTime: '30-45 min',
+      ),
+    ];
+  }
+
+  static List<Order> getVendorOrders(String shopId) {
+    return getOrders().where((o) => o.shopId == shopId).toList();
+  }
+
+  static List<Product> getVendorProducts(String shopId) {
+    return [
+      Product(
+        id: 'prod1',
+        shopId: shopId,
+        productName: 'Fresh Tomatoes',
+        category: 'Vegetables',
+        price: 90,
+        governmentPrice: 85,
+        unit: 'KG',
+        description: 'Fresh red tomatoes',
+        imageUrl: 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=200',
+        stock: 50,
+        isAvailable: true,
+      ),
+      Product(
+        id: 'prod2',
+        shopId: shopId,
+        productName: 'Potatoes',
+        category: 'Vegetables',
+        price: 45,
+        governmentPrice: 45,
+        unit: 'KG',
+        description: 'Fresh potatoes',
+        imageUrl: '',
+        stock: 100,
+        isAvailable: true,
+      ),
+      Product(
+        id: 'prod3',
+        shopId: shopId,
+        productName: 'Onions',
+        category: 'Vegetables',
+        price: 125,
+        governmentPrice: 120,
+        unit: 'KG',
+        description: 'Fresh onions',
+        imageUrl: 'https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?w=200',
+        stock: 80,
+        isAvailable: true,
       ),
     ];
   }

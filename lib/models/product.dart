@@ -52,4 +52,31 @@ class Product {
         stock: json['stock'] ?? 0,
         isAvailable: json['isAvailable'] ?? true,
       );
+
+  Product copyWith({
+    String? id,
+    String? shopId,
+    String? productName,
+    String? category,
+    double? price,
+    double? governmentPrice,
+    String? unit,
+    String? description,
+    String? imageUrl,
+    int? stock,
+    bool? isAvailable,
+  }) =>
+      Product(
+        id: id ?? this.id,
+        shopId: shopId ?? this.shopId,
+        productName: productName ?? this.productName,
+        category: category ?? this.category,
+        price: price ?? this.price,
+        governmentPrice: governmentPrice ?? this.governmentPrice,
+        unit: unit ?? this.unit,
+        description: description ?? this.description,
+        imageUrl: imageUrl ?? this.imageUrl,
+        stock: stock ?? this.stock,
+        isAvailable: isAvailable ?? this.isAvailable,
+      );
 }
