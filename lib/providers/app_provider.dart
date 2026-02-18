@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import '../models/user.dart';
 import '../models/shop.dart';
 import '../models/cart_item.dart';
+import '../models/order.dart';
 import '../models/location.dart';
+import '../services/mock_data_service.dart';
 import '../services/storage_service.dart';
 
 class AppProvider with ChangeNotifier {
@@ -18,6 +20,13 @@ class AppProvider with ChangeNotifier {
   String? _cartShopName;
   final List<CartItem> _cartItems = [];
 
+  // Orders state
+  List<Order> _orders = [];
+  bool _ordersInitialized = false;
+
+  // Tab navigation
+  int? _pendingTabSwitch;
+
   // Getters
   bool get isAuthenticated => _isAuthenticated;
   User? get user => _user;
@@ -28,9 +37,96 @@ class AppProvider with ChangeNotifier {
   String? get cartShopName => _cartShopName;
   List<CartItem> get cartItems => List.unmodifiable(_cartItems);
   int get cartItemCount => _cartItems.fold(0, (sum, item) => sum + item.quantity);
+  int? get pendingTabSwitch => _pendingTabSwitch;
 
   AppProvider() {
     _loadPersistedData();
+    _initOrders();
+  }
+
+  void _initOrders() {
+    if (!_ordersInitialized) {
+      _orders = MockDataService.getOrders();
+      _ordersInitialized = true;
+    }
+  }
+
+  // Orders getters & actions
+  List<Order> get orders => List.unmodifiable(_orders);
+
+  List<Order> getVendorOrders(String shopId) {
+    return _orders.where((o) => o.shopId == shopId).toList();
+  }
+
+  List<Order> getConsumerOrders(String customerId) {
+    return _orders.where((o) => o.customerId == customerId).toList();
+  }
+
+  void updateOrderStatus(String orderId, OrderStatus newStatus) {
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index >= 0) {
+      _orders[index] = _orders[index].copyWith(
+        status: newStatus,
+        confirmedDate: newStatus == OrderStatus.confirmed ? DateTime.now() : null,
+        deliveryDate: newStatus == OrderStatus.delivered ? DateTime.now() : null,
+      );
+      notifyListeners();
+    }
+  }
+
+  Order createOrderFromCart({
+    required String deliveryAddress,
+    String specialInstructions = '',
+  }) {
+    final shopId = _cartShopId ?? 'shop1';
+    final shopName = _cartShopName ?? 'Shop';
+    final userId = _user?.id ?? 'user1';
+    final userName = _user?.name ?? 'Customer';
+    final userPhone = _user?.phone ?? '';
+
+    final itemsTotal = _cartItems.fold<double>(0, (sum, item) => sum + item.subtotal);
+    const deliveryCharge = 50.0;
+
+    final order = Order(
+      id: 'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      customerId: userId,
+      customerName: userName,
+      customerPhone: userPhone,
+      shopId: shopId,
+      shopName: shopName,
+      items: _cartItems.map((item) => OrderItem(
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        price: item.price,
+        subtotal: item.subtotal,
+      )).toList(),
+      itemsTotal: itemsTotal,
+      deliveryCharge: deliveryCharge,
+      totalAmount: itemsTotal + deliveryCharge,
+      deliveryAddress: deliveryAddress,
+      deliveryLocation: _currentLocation ?? Location(lat: 35.2227, lng: 72.3605),
+      distance: 2.5,
+      specialInstructions: specialInstructions,
+      paymentMethod: 'Cash on Delivery',
+      status: OrderStatus.placed,
+      orderDate: DateTime.now(),
+      estimatedDeliveryTime: '30-45 min',
+    );
+
+    _orders.insert(0, order);
+    clearCart();
+    return order;
+  }
+
+  // Tab navigation
+  void switchToTab(int index) {
+    _pendingTabSwitch = index;
+    notifyListeners();
+  }
+
+  void consumeTabSwitch() {
+    _pendingTabSwitch = null;
   }
 
   Future<void> _loadPersistedData() async {
@@ -128,7 +224,6 @@ class AppProvider with ChangeNotifier {
 
   // Cart actions
   void addToCart(String shopId, String shopName, CartItem item) {
-    // If cart has items from different shop, clear it first
     if (_cartShopId != null && _cartShopId != shopId) {
       _cartShopId = shopId;
       _cartShopName = shopName;
@@ -138,7 +233,6 @@ class AppProvider with ChangeNotifier {
       return;
     }
 
-    // Check if item already exists
     final existingIndex = _cartItems.indexWhere(
       (i) => i.productId == item.productId,
     );

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 import '../../app/theme.dart';
+import '../../providers/app_provider.dart';
+import '../../models/order.dart';
 import '../../services/mock_data_service.dart';
 import '../../widgets/cards/price_card.dart';
 import '../../widgets/inputs/search_bar.dart' as custom;
@@ -55,6 +58,183 @@ class _ConsumerHomeScreenState extends State<ConsumerHomeScreen> {
 
   List<dynamic> get _visiblePrices {
     return _filteredPrices.take(_visibleItems).toList();
+  }
+
+  void _showConsumerOrders(BuildContext context) {
+    final provider = context.read<AppProvider>();
+    final userId = provider.user?.id ?? 'user1';
+    final myOrders = provider.getConsumerOrders(userId);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.7,
+        maxChildSize: 0.9,
+        minChildSize: 0.4,
+        expand: false,
+        builder: (ctx, scrollController) => Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40, height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('My Orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            ),
+            Expanded(
+              child: myOrders.isEmpty
+                  ? Center(child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(LucideIcons.shoppingBag, size: 48, color: Colors.grey[300]),
+                        const SizedBox(height: 12),
+                        Text('No orders yet', style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+                      ],
+                    ))
+                  : ListView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: myOrders.length,
+                      itemBuilder: (ctx, i) {
+                        final order = myOrders[i];
+                        final statusLabel = order.status == OrderStatus.placed ? 'Placed'
+                            : order.status == OrderStatus.confirmed ? 'Confirmed'
+                            : order.status == OrderStatus.preparing ? 'Preparing'
+                            : order.status == OrderStatus.outForDelivery ? 'Out for Delivery'
+                            : order.status == OrderStatus.delivered ? 'Delivered'
+                            : 'Cancelled';
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(order.id, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: order.status == OrderStatus.delivered ? Colors.green.withOpacity(0.1) : const Color(0xFF1976D2).withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(statusLabel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: order.status == OrderStatus.delivered ? Colors.green : const Color(0xFF1976D2))),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(order.shopName, style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+                              const SizedBox(height: 4),
+                              Text('${order.items.length} items - Rs. ${order.totalAmount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 4),
+                              Text(formatDateTime(order.orderDate), style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPriceHistory(BuildContext context) {
+    final prices = MockDataService.getGovernmentPrices();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        maxChildSize: 0.85,
+        minChildSize: 0.4,
+        expand: false,
+        builder: (ctx, scrollController) => Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40, height: 4,
+              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
+            ),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Price History', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            ),
+            Expanded(
+              child: ListView.builder(
+                controller: scrollController,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: prices.length,
+                itemBuilder: (ctx, i) {
+                  final p = prices[i];
+                  final diff = p.officialPrice - p.previousPrice;
+                  final isUp = diff > 0;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(p.itemName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              const SizedBox(height: 4),
+                              Text('${p.category} - per ${p.unit}', style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text('Rs. ${p.officialPrice.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF1976D2))),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(isUp ? Icons.arrow_upward : (diff < 0 ? Icons.arrow_downward : Icons.remove), size: 14, color: isUp ? AppColors.error : Colors.green),
+                                const SizedBox(width: 2),
+                                Text(
+                                  diff == 0 ? 'No change' : 'Rs. ${diff.abs().toStringAsFixed(0)}',
+                                  style: TextStyle(fontSize: 12, color: isUp ? AppColors.error : Colors.green, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -146,7 +326,9 @@ class _ConsumerHomeScreenState extends State<ConsumerHomeScreen> {
           ),
           IconButton(
             icon: const Icon(LucideIcons.user, color: AppColors.textPrimary),
-            onPressed: () {},
+            onPressed: () {
+              context.read<AppProvider>().switchToTab(4);
+            },
           ),
         ],
       ),
@@ -360,11 +542,7 @@ class _ConsumerHomeScreenState extends State<ConsumerHomeScreen> {
                   gradientColors: const [Color(0xFFE3F2FD), Color(0xFFBBDEFB)],
                   title: 'My Orders',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('My Orders feature coming soon'),
-                      ),
-                    );
+                    _showConsumerOrders(context);
                   },
                 ),
               ),
@@ -376,11 +554,7 @@ class _ConsumerHomeScreenState extends State<ConsumerHomeScreen> {
                   gradientColors: const [Color(0xFFF3E5F5), Color(0xFFE1BEE7)],
                   title: 'Price History',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Price History feature coming soon'),
-                      ),
-                    );
+                    _showPriceHistory(context);
                   },
                 ),
               ),

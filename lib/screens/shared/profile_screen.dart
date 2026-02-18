@@ -4,10 +4,221 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/theme.dart';
 import '../../providers/app_provider.dart';
 import '../../models/user.dart';
+import '../../models/order.dart';
 import 'edit_profile_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _notificationsEnabled = true;
+  String _selectedLanguage = 'English';
+
+  void _showMyOrders(BuildContext context, AppProvider appProvider, bool isShopOwner) {
+    if (isShopOwner) {
+      appProvider.switchToTab(2);
+      return;
+    }
+
+    final orders = appProvider.getConsumerOrders(appProvider.user?.id ?? 'user1');
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        minChildSize: 0.3,
+        expand: false,
+        builder: (ctx, scrollController) => Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.package, color: AppColors.primary),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'My Orders',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${orders.length} orders',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: orders.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(LucideIcons.package, size: 48, color: Colors.grey[300]),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No orders yet',
+                            style: TextStyle(fontSize: 16, color: Colors.grey[500]),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(16),
+                      itemCount: orders.length,
+                      itemBuilder: (ctx, i) {
+                        final order = orders[i];
+                        return _buildOrderCard(order);
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrderCard(Order order) {
+    Color statusColor;
+    switch (order.status) {
+      case OrderStatus.placed:
+        statusColor = Colors.orange;
+        break;
+      case OrderStatus.confirmed:
+        statusColor = Colors.blue;
+        break;
+      case OrderStatus.preparing:
+        statusColor = Colors.purple;
+        break;
+      case OrderStatus.outForDelivery:
+        statusColor = Colors.teal;
+        break;
+      case OrderStatus.delivered:
+        statusColor = AppColors.primary;
+        break;
+      case OrderStatus.cancelled:
+        statusColor = AppColors.error;
+        break;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                order.id,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  order.status.name.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: statusColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            order.shopName,
+            style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${order.items.length} items  •  Rs. ${order.totalAmount.toStringAsFixed(0)}',
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey[500],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLanguageDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Select Language'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: ['English', 'Urdu', 'Pashto'].map((lang) {
+            return RadioListTile<String>(
+              title: Text(lang),
+              value: lang,
+              groupValue: _selectedLanguage,
+              activeColor: AppColors.primary,
+              onChanged: (val) {
+                setState(() => _selectedLanguage = val!);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Language changed to $val'),
+                    backgroundColor: const Color(0xFF1976D2),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -517,6 +728,8 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildOptionsList(BuildContext context, bool isShopOwner) {
+    final appProvider = context.read<AppProvider>();
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -537,9 +750,7 @@ class ProfileScreen extends StatelessWidget {
             icon: LucideIcons.package,
             iconColor: AppColors.primary,
             title: 'My Orders',
-            onTap: () {
-              // Navigate to orders
-            },
+            onTap: () => _showMyOrders(context, appProvider, isShopOwner),
           ),
           Divider(height: 1, thickness: 1, indent: 72, color: AppColors.border.withOpacity(0.5)),
           // Settings
@@ -548,7 +759,16 @@ class ProfileScreen extends StatelessWidget {
             iconColor: AppColors.textSecondary,
             title: 'Settings',
             onTap: () {
-              // Navigate to settings
+              if (isShopOwner) {
+                appProvider.switchToTab(3);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Settings available in Shop Owner mode'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
             },
           ),
           Divider(height: 1, thickness: 1, indent: 72, color: AppColors.border.withOpacity(0.5)),
@@ -557,21 +777,26 @@ class ProfileScreen extends StatelessWidget {
             icon: LucideIcons.bell,
             iconColor: AppColors.info,
             title: 'Notifications',
-            value: true,
+            value: _notificationsEnabled,
             onToggle: (value) {
-              // Handle notification toggle
+              setState(() => _notificationsEnabled = value);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(value ? 'Notifications enabled' : 'Notifications disabled'),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: const Color(0xFF1976D2),
+                ),
+              );
             },
           ),
           Divider(height: 1, thickness: 1, indent: 72, color: AppColors.border.withOpacity(0.5)),
           // Language
           _buildOptionItem(
             icon: LucideIcons.globe,
-            iconColor: const Color(0xFF9C27B0), // Purple
+            iconColor: const Color(0xFF9C27B0),
             title: 'Language',
-            subtitle: 'English',
-            onTap: () {
-              // Navigate to language selection
-            },
+            subtitle: _selectedLanguage,
+            onTap: () => _showLanguageDialog(context),
           ),
         ],
       ),
@@ -823,6 +1048,10 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildQuickStats(BuildContext context) {
+    final appProvider = context.watch<AppProvider>();
+    final userId = appProvider.user?.id ?? 'user1';
+    final orderCount = appProvider.getConsumerOrders(userId).length;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -871,7 +1100,7 @@ class ProfileScreen extends StatelessWidget {
               Expanded(
                 child: _buildStatItem(
                   icon: LucideIcons.package,
-                  value: '12',
+                  value: '$orderCount',
                   label: 'Orders',
                   color: AppColors.primary,
                 ),
@@ -880,7 +1109,7 @@ class ProfileScreen extends StatelessWidget {
               Expanded(
                 child: _buildStatItem(
                   icon: Icons.warning,
-                  value: '3',
+                  value: '0',
                   label: 'Complaints',
                   color: AppColors.warning,
                 ),
@@ -889,7 +1118,7 @@ class ProfileScreen extends StatelessWidget {
               Expanded(
                 child: _buildStatItem(
                   icon: LucideIcons.heart,
-                  value: '8',
+                  value: '0',
                   label: 'Favorites',
                   color: AppColors.error,
                 ),

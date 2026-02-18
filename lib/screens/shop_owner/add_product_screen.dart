@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../app/theme.dart';
 import '../../models/product.dart';
@@ -7,7 +9,8 @@ import '../../services/mock_data_service.dart';
 import '../../utils/constants.dart';
 
 class AddProductScreen extends StatefulWidget {
-  const AddProductScreen({super.key});
+  final Product? product;
+  const AddProductScreen({super.key, this.product});
 
   @override
   State<AddProductScreen> createState() => _AddProductScreenState();
@@ -23,12 +26,29 @@ class _AddProductScreenState extends State<AddProductScreen> {
   String? _selectedCategory;
   String _selectedUnit = 'KG';
   bool _isSubmitting = false;
+  String? _imagePath;
   static const int _descriptionMaxLength = 300;
+
+  bool get _isEditing => widget.product != null;
 
   static const List<String> _units = ['KG', 'Liter', 'Dozen', 'Piece', 'Pack', 'Other'];
 
   List<String> get _categories {
     return MockDataService.categories.where((c) => c != 'All').toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.product != null) {
+      _nameController.text = widget.product!.productName;
+      _priceController.text = widget.product!.price.toStringAsFixed(0);
+      _stockController.text = widget.product!.stock.toString();
+      _descriptionController.text = widget.product!.description;
+      _selectedCategory = widget.product!.category;
+      _selectedUnit = widget.product!.unit;
+      _imagePath = widget.product!.imageUrl;
+    }
   }
 
   @override
@@ -58,17 +78,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
       final stock = int.tryParse(_stockController.text.trim()) ?? 0;
       final shopId = context.read<AppProvider>().myShop?.id ?? 'shop1';
       final product = Product(
-        id: 'prod_${DateTime.now().millisecondsSinceEpoch}',
+        id: _isEditing ? widget.product!.id : 'prod_${DateTime.now().millisecondsSinceEpoch}',
         shopId: shopId,
         productName: _nameController.text.trim(),
         category: _selectedCategory!,
         price: price,
-        governmentPrice: null,
+        governmentPrice: _isEditing ? widget.product!.governmentPrice : null,
         unit: _selectedUnit,
         description: _descriptionController.text.trim(),
-        imageUrl: '',
+        imageUrl: _imagePath ?? '',
         stock: stock,
-        isAvailable: true,
+        isAvailable: _isEditing ? widget.product!.isAvailable : true,
       );
       if (mounted) {
         Navigator.of(context).pop(product);
@@ -97,9 +117,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
             padding: const EdgeInsets.all(12),
           ),
         ),
-        title: const Text(
-          'Add Product',
-          style: TextStyle(
+        title: Text(
+          _isEditing ? 'Edit Product' : 'Add Product',
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: AppConstants.fontSizeXL,
             fontWeight: FontWeight.bold,
@@ -166,7 +186,77 @@ class _AddProductScreenState extends State<AddProductScreen> {
     );
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: source, imageQuality: 80);
+    if (picked != null) {
+      setState(() => _imagePath = picked.path);
+    }
+  }
+
+  void _showImagePickerSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Select Image',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1976D2).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF1976D2)),
+                ),
+                title: const Text('Camera'),
+                subtitle: const Text('Take a photo'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1976D2).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF1976D2)),
+                ),
+                title: const Text('Gallery'),
+                subtitle: const Text('Choose from gallery'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildImageUpload() {
+    final bool hasImage = _imagePath != null && _imagePath!.isNotEmpty;
+    final bool isLocalFile = hasImage && !_imagePath!.startsWith('http');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -182,14 +272,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Image upload — coming soon'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
+            onTap: _showImagePickerSheet,
             borderRadius: BorderRadius.circular(_inputRadius),
             child: Container(
               width: double.infinity,
@@ -198,32 +281,71 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 color: const Color(0xFFF8F9FA),
                 borderRadius: BorderRadius.circular(_inputRadius),
               ),
-              child: CustomPaint(
-                painter: _DashedBorderPainter(
-                  color: AppColors.textSecondary.withValues(alpha: 0.35),
-                  strokeWidth: 1.5,
-                  gap: 6,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.camera_alt_outlined,
-                      size: 44,
-                      color: AppColors.textSecondary.withValues(alpha: 0.6),
-                    ),
-                    const SizedBox(height: AppConstants.spacingSM),
-                    Text(
-                      'Tap to upload image',
-                      style: TextStyle(
-                        fontSize: AppConstants.fontSizeSM,
-                        color: AppColors.textSecondary.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w500,
+              child: hasImage
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(_inputRadius),
+                          child: isLocalFile
+                              ? Image.file(
+                                  File(_imagePath!),
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.network(
+                                  _imagePath!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 44,
+                                    color: AppColors.textSecondary.withValues(alpha: 0.6),
+                                  ),
+                                ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: IconButton(
+                              icon: const Icon(Icons.edit_rounded, color: Colors.white, size: 18),
+                              onPressed: _showImagePickerSheet,
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : CustomPaint(
+                      painter: _DashedBorderPainter(
+                        color: AppColors.textSecondary.withValues(alpha: 0.35),
+                        strokeWidth: 1.5,
+                        gap: 6,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.camera_alt_outlined,
+                            size: 44,
+                            color: AppColors.textSecondary.withValues(alpha: 0.6),
+                          ),
+                          const SizedBox(height: AppConstants.spacingSM),
+                          Text(
+                            'Tap to upload image',
+                            style: TextStyle(
+                              fontSize: AppConstants.fontSizeSM,
+                              color: AppColors.textSecondary.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),
@@ -456,9 +578,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   ),
                 )
-              : const Text(
-                  'Add Product',
-                  style: TextStyle(
+              : Text(
+                  _isEditing ? 'Update Product' : 'Add Product',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                     fontSize: AppConstants.fontSizeMD,

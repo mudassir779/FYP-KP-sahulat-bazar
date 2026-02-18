@@ -134,6 +134,56 @@ class Order {
         'review': review,
       };
 
+  Order copyWith({
+    String? id,
+    String? customerId,
+    String? customerName,
+    String? customerPhone,
+    String? shopId,
+    String? shopName,
+    List<OrderItem>? items,
+    double? itemsTotal,
+    double? deliveryCharge,
+    double? totalAmount,
+    String? deliveryAddress,
+    Location? deliveryLocation,
+    double? distance,
+    String? specialInstructions,
+    String? paymentMethod,
+    OrderStatus? status,
+    DateTime? orderDate,
+    DateTime? confirmedDate,
+    DateTime? deliveryDate,
+    String? estimatedDeliveryTime,
+    double? rating,
+    String? review,
+  }) {
+    return Order(
+      id: id ?? this.id,
+      customerId: customerId ?? this.customerId,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      shopId: shopId ?? this.shopId,
+      shopName: shopName ?? this.shopName,
+      items: items ?? this.items,
+      itemsTotal: itemsTotal ?? this.itemsTotal,
+      deliveryCharge: deliveryCharge ?? this.deliveryCharge,
+      totalAmount: totalAmount ?? this.totalAmount,
+      deliveryAddress: deliveryAddress ?? this.deliveryAddress,
+      deliveryLocation: deliveryLocation ?? this.deliveryLocation,
+      distance: distance ?? this.distance,
+      specialInstructions: specialInstructions ?? this.specialInstructions,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      status: status ?? this.status,
+      orderDate: orderDate ?? this.orderDate,
+      confirmedDate: confirmedDate ?? this.confirmedDate,
+      deliveryDate: deliveryDate ?? this.deliveryDate,
+      estimatedDeliveryTime: estimatedDeliveryTime ?? this.estimatedDeliveryTime,
+      rating: rating ?? this.rating,
+      review: review ?? this.review,
+    );
+  }
+
   factory Order.fromJson(Map<String, dynamic> json) {
     final statusStr = json['status'] ?? 'placed';
     return Order(

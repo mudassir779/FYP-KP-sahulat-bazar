@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart';
 import '../providers/app_provider.dart';
 import '../models/user.dart';
 import '../screens/consumer/consumer_home_screen.dart';
@@ -30,6 +29,21 @@ class _MainNavigationState extends State<MainNavigation> {
     return Consumer<AppProvider>(
       builder: (context, appProvider, child) {
         final isShopOwner = appProvider.activeRole == UserRole.shopOwner;
+
+        // Handle pending tab switch from provider
+        if (appProvider.pendingTabSwitch != null) {
+          final targetIndex = appProvider.pendingTabSwitch!;
+          if (targetIndex < _getScreens(isShopOwner).length) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() => _currentIndex = targetIndex);
+                appProvider.consumeTabSwitch();
+              }
+            });
+          } else {
+            appProvider.consumeTabSwitch();
+          }
+        }
 
         // Reset index when role changes
         if (_currentIndex >= _getScreens(isShopOwner).length) {

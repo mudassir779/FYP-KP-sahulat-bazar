@@ -72,6 +72,22 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
   }
 
+  void _onEditProduct(Product p) async {
+    final edited = await Navigator.of(context).push<Product>(
+      MaterialPageRoute(
+        builder: (context) => AddProductScreen(product: p),
+      ),
+    );
+    if (edited != null && mounted) {
+      setState(() {
+        final i = _products.indexWhere((e) => e.id == edited.id);
+        if (i >= 0) {
+          _products[i] = edited;
+        }
+      });
+    }
+  }
+
   void _toggleAvailable(Product p) {
     setState(() {
       final i = _products.indexWhere((e) => e.id == p.id);
@@ -85,17 +101,20 @@ class _ProductsScreenState extends State<ProductsScreen> {
     showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Delete product?'),
         content: Text(
             'Remove "${p.productName}" from your list? This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+            child:
+                Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+            child:
+                const Text('Delete', style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -110,141 +129,145 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'My Products',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: AppConstants.fontSizeXL,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        automaticallyImplyLeading: false,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppConstants.spacingMD),
-            child: Material(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(AppConstants.radiusSM),
-              child: InkWell(
-                onTap: _onAddProduct,
-                borderRadius: BorderRadius.circular(AppConstants.radiusSM),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppConstants.spacingMD,
-                    vertical: AppConstants.spacingSM,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.add, color: Colors.white, size: AppConstants.iconMD),
-                      SizedBox(width: AppConstants.spacingSM),
-                      Text(
-                        'Add',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: AppConstants.fontSizeMD,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _buildGradientHeader(),
+            _buildCategoryChips(),
+            Expanded(
+              child: _filteredProducts.isEmpty
+                  ? _buildEmptyState()
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: _filteredProducts.length,
+                      itemBuilder: (context, index) =>
+                          _buildProductCard(_filteredProducts[index]),
+                    ),
             ),
-          ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSearchBar(),
-          _buildCategoryChips(),
-          Expanded(
-            child: _filteredProducts.isEmpty
-                ? _buildEmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.all(AppConstants.spacingMD),
-                    itemCount: _filteredProducts.length,
-                    itemBuilder: (context, index) =>
-                        _buildProductCard(_filteredProducts[index]),
-                  ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSearchBar() {
+  Widget _buildGradientHeader() {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(
-        AppConstants.spacingMD,
-        AppConstants.spacingSM,
-        AppConstants.spacingMD,
-        AppConstants.spacingMD,
-      ),
-      child: TextField(
-        controller: _searchController,
-        onChanged: (v) => setState(() => _searchQuery = v),
-        decoration: InputDecoration(
-          hintText: 'Search products...',
-          hintStyle: TextStyle(color: AppColors.textSecondary, fontSize: AppConstants.fontSizeMD),
-          prefixIcon: Icon(Icons.search, color: AppColors.textSecondary, size: AppConstants.iconLG),
-          filled: true,
-          fillColor: AppColors.surface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppConstants.radiusMD),
-            borderSide: BorderSide.none,
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppConstants.spacingMD,
-            vertical: AppConstants.spacingSM,
-          ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF1976D2), Color(0xFF1565C0)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 16,
+              left: 20,
+              right: 20,
+              bottom: 16,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'My Products',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_products.length} products listed',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: IconButton(
+                    icon: const Icon(
+                      Icons.add_rounded,
+                      color: Color(0xFF1976D2),
+                    ),
+                    onPressed: _onAddProduct,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Search bar inside gradient
+          Container(
+            margin: const EdgeInsets.only(left: 20, right: 20, bottom: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _searchQuery = v),
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Search products...',
+                hintStyle: TextStyle(color: Colors.white.withOpacity(0.7)),
+                border: InputBorder.none,
+                icon: const Icon(Icons.search, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildCategoryChips() {
     return Container(
-      height: 44,
-      margin: const EdgeInsets.only(bottom: AppConstants.spacingSM),
+      height: 52,
+      padding: const EdgeInsets.only(top: 8),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMD),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: _categoryFilters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppConstants.spacingSM),
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final cat = _categoryFilters[index];
           final selected = _selectedCategory == cat;
-          return Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => setState(() => _selectedCategory = cat),
-              borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppConstants.spacingMD,
-                  vertical: AppConstants.spacingSM,
-                ),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                  border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.border,
+          return GestureDetector(
+            onTap: () => setState(() => _selectedCategory = cat),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF1976D2) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  cat,
-                  style: TextStyle(
-                    fontSize: AppConstants.fontSizeSM,
-                    fontWeight: FontWeight.w500,
-                    color: selected ? Colors.white : AppColors.textPrimary,
-                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                cat,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : AppColors.textPrimary,
                 ),
               ),
             ),
@@ -259,28 +282,36 @@ class _ProductsScreenState extends State<ProductsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.inventory_2_outlined,
-            size: 64,
-            color: AppColors.textSecondary.withValues(alpha: 0.5),
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: Colors.grey[100],
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.inventory_2_outlined,
+              size: 40,
+              color: Colors.grey[400],
+            ),
           ),
-          const SizedBox(height: AppConstants.spacingMD),
+          const SizedBox(height: 20),
           Text(
             _searchQuery.isNotEmpty || _selectedCategory != 'All'
                 ? 'No products match your filter'
                 : 'No products yet',
             style: const TextStyle(
-              fontSize: AppConstants.fontSizeLG,
-              fontWeight: FontWeight.w600,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
               color: AppColors.textPrimary,
             ),
           ),
-          const SizedBox(height: AppConstants.spacingSM),
+          const SizedBox(height: 8),
           Text(
-            'Tap Add to create your first product',
+            'Tap + to create your first product',
             style: TextStyle(
-              fontSize: AppConstants.fontSizeMD,
-              color: AppColors.textSecondary,
+              fontSize: 14,
+              color: Colors.grey[500],
             ),
           ),
         ],
@@ -292,61 +323,70 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final aboveGovt = p.governmentPrice != null && p.price > p.governmentPrice!;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: AppConstants.spacingMD),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.radiusMD),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppConstants.spacingMD),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Product Image
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(AppConstants.radiusSM),
+                  borderRadius: BorderRadius.circular(14),
                   child: p.imageUrl.isEmpty
                       ? Container(
-                          width: 72,
-                          height: 72,
-                          color: AppColors.border,
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1976D2).withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                           child: Icon(
                             Icons.image_not_supported_outlined,
-                            color: AppColors.textSecondary,
-                            size: AppConstants.iconXL,
+                            color: Colors.grey[400],
+                            size: 32,
                           ),
                         )
                       : CachedNetworkImage(
                           imageUrl: p.imageUrl,
-                          width: 72,
-                          height: 72,
+                          width: 80,
+                          height: 80,
                           fit: BoxFit.cover,
                           placeholder: (_, __) => Container(
-                            color: AppColors.border,
+                            width: 80,
+                            height: 80,
+                            color: Colors.grey[100],
                             child: const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2),
                             ),
                           ),
                           errorWidget: (_, __, ___) => Container(
-                            color: AppColors.border,
+                            width: 80,
+                            height: 80,
+                            color: Colors.grey[100],
                             child: Icon(
                               Icons.broken_image_outlined,
-                              color: AppColors.textSecondary,
+                              color: Colors.grey[400],
                             ),
                           ),
                         ),
                 ),
-                const SizedBox(width: AppConstants.spacingMD),
+                const SizedBox(width: 14),
+                // Product Details
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,109 +397,158 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             child: Text(
                               p.productName,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: AppConstants.fontSizeMD,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
                                 color: AppColors.textPrimary,
                               ),
                             ),
                           ),
-                          IconButton(
-                            icon: Icon(Icons.edit_outlined, color: AppColors.primary, size: AppConstants.iconMD),
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Edit ${p.productName} — coming soon'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            },
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                          // Action icons
+                          Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1976D2).withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: IconButton(
+                              icon: const Icon(Icons.edit_outlined,
+                                  color: Color(0xFF1976D2), size: 18),
+                              onPressed: () => _onEditProduct(p),
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                            ),
                           ),
-                          IconButton(
-                            icon: Icon(Icons.delete_outline, color: AppColors.error, size: AppConstants.iconMD),
-                            onPressed: () => _deleteProduct(p),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
+                          const SizedBox(width: 6),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: IconButton(
+                              icon: Icon(Icons.delete_outline,
+                                  color: AppColors.error, size: 18),
+                              onPressed: () => _deleteProduct(p),
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        p.category,
-                        style: TextStyle(
-                          fontSize: AppConstants.fontSizeSM,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
                       const SizedBox(height: 4),
-                      Text(
-                        'Rs. ${p.price.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: AppConstants.fontSizeLG,
-                          color: AppColors.primary,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1976D2).withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                      ),
-                      if (p.governmentPrice != null)
-                        Text(
-                          'Govt: Rs. ${p.governmentPrice!.toStringAsFixed(0)}',
-                          style: TextStyle(
-                            fontSize: AppConstants.fontSizeSM,
-                            color: AppColors.textSecondary,
+                        child: Text(
+                          p.category,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF1976D2),
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${p.stock} ${p.unit} in stock',
-                        style: TextStyle(
-                          fontSize: AppConstants.fontSizeSM,
-                          color: AppColors.textSecondary,
-                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text(
+                            'Rs. ${p.price.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                              color: Color(0xFF1976D2),
+                            ),
+                          ),
+                          if (p.governmentPrice != null) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              'Govt: Rs. ${p.governmentPrice!.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[500],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppConstants.spacingMD),
+            const SizedBox(height: 12),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            // Bottom Row
             Row(
               children: [
+                Icon(Icons.inventory_2_outlined,
+                    size: 16, color: Colors.grey[500]),
+                const SizedBox(width: 4),
                 Text(
-                  'Available',
+                  '${p.stock} ${p.unit} in stock',
                   style: TextStyle(
-                    fontSize: AppConstants.fontSizeSM,
-                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    color: Colors.grey[600],
                   ),
-                ),
-                const SizedBox(width: AppConstants.spacingSM),
-                Switch(
-                  value: p.isAvailable,
-                  onChanged: (_) => _toggleAvailable(p),
-                  activeColor: AppColors.primary,
-                  activeTrackColor: AppColors.primary.withValues(alpha: 0.4),
                 ),
                 const Spacer(),
-                if (aboveGovt)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        size: AppConstants.iconSM,
-                        color: AppColors.warning,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Above Govt. rate',
-                        style: TextStyle(
-                          fontSize: AppConstants.fontSizeXS,
-                          color: AppColors.warning,
-                          fontWeight: FontWeight.w500,
+                if (aboveGovt) ...[
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.warning_amber_rounded,
+                            size: 14, color: AppColors.warning),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Above Govt.',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.warning,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                ],
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      p.isAvailable ? 'Available' : 'Unavailable',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: p.isAvailable
+                            ? const Color(0xFF1976D2)
+                            : Colors.grey[500],
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      height: 28,
+                      child: Switch(
+                        value: p.isAvailable,
+                        onChanged: (_) => _toggleAvailable(p),
+                        activeColor: const Color(0xFF1976D2),
+                        activeTrackColor:
+                            const Color(0xFF1976D2).withOpacity(0.4),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ],
